@@ -1,6 +1,6 @@
 # ❄️ WinterShield AI — Intelligent Winter Risk Prediction & Travel Safety Platform
 
-**Winter Hacks 2026** · Solo build · Real weather, explainable risk, real routes, grounded AI copilot.
+**Winter Hacks 2026** · Team build · Real weather, explainable risk, real routes, grounded AI copilot.
 
 WinterShield AI turns raw winter weather data into decisions: *How risky is it here, why,
 how does risk change along my journey, should I leave now or in 3 hours, and what should
