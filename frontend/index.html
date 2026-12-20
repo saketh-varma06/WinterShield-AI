@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WinterShield AI — Winter Safety Intelligence</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">❄</span>
+    <div><h1>WinterShield <span>AI</span></h1><p>Winter Safety Intelligence Platform</p></div>
+  </div>
+  <div class="searchbox">
+    <input id="searchInput" type="text" placeholder="Search a city… e.g. Reykjavik, Shimla, Toronto" aria-label="Search a city">
+    <button id="searchBtn">Search</button>
+    <button id="locateBtn" class="ghost" title="Use my location">◎ My location</button>
+    <div id="searchResults" class="results hidden"></div>
+  </div>
+  <div id="awsBadge" class="badge">checking…</div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-tab="dashboard">Intelligence</button>
+  <button class="tab" data-tab="journey">Journey Risk</button>
+  <button class="tab" data-tab="copilot">AI Copilot</button>
+  <button class="tab" data-tab="reports">Hazard Reports</button>
+  <button class="tab" data-tab="checkins">Check-ins</button>
+  <button class="tab" data-tab="resources">Emergency Resources</button>
+  <button class="tab" data-tab="analytics">Analytics</button>
+  <button class="tab" data-tab="about">About / Settings</button>
+</nav>
+
+<main>
+  <!-- 1. INTELLIGENCE -->
+  <section id="tab-dashboard" class="panel active">
+    <div id="dashEmpty" class="empty">
+      <h2>Search a place to begin</h2>
+      <p>Live weather, an explainable winter risk score, 24-hour risk trend and a 7-day outlook — from real forecast data, with source and update time shown.</p>
+      <div class="quick">
+        <button data-place="Reykjavik">Reykjavik</button><button data-place="Shimla">Shimla</button>
+        <button data-place="Toronto">Toronto</button><button data-place="Oslo">Oslo</button>
+        <button data-place="Srinagar">Srinagar</button>
+      </div>
+    </div>
+    <div id="dashContent" class="hidden">
+      <div class="grid hero-grid">
+        <div class="card risk-card">
+          <h3 id="placeName">—</h3>
+          <div class="gauge-wrap"><canvas id="gauge" width="220" height="140"></canvas>
+            <div class="gauge-center"><div id="riskScore">–</div><div id="riskLevel">—</div></div></div>
+          <p id="condition" class="condition">—</p>
+          <p class="meta" id="sourceMeta">—</p>
+          <button id="refreshBtn" class="ghost">↻ Refresh live data</button>
+        </div>
+        <div class="card stats-card"><h3>Current conditions</h3><div class="stats" id="stats"></div>
+          <h4>Hazards</h4><div id="hazards" class="chips"></div></div>
+        <div class="card"><h3>Why this score? <span class="sub">explainable factors</span></h3>
+          <div id="factors" class="factor-grid"></div>
+          <p class="meta" id="formulaMeta"></p>
+          <h4>Recommendations</h4><ul id="recs" class="recs"></ul></div>
+      </div>
+      <div class="grid two">
+        <div class="card"><h3>Next 24 hours — temperature &amp; risk</h3><canvas id="hourlyChart" height="180"></canvas><div id="hourlyStrip" class="hourly-strip"></div></div>
+        <div class="card"><h3>7-day outlook</h3><div id="daily" class="daily"></div></div>
+      </div>
+    </div>
+    <div id="dashLoading" class="loading hidden">Fetching live weather…</div>
+    <div id="dashError" class="error hidden"></div>
+  </section>
+
+  <!-- 2. JOURNEY -->
+  <section id="tab-journey" class="panel">
+    <div class="card">
+      <h3>Smart Journey Risk Analyzer</h3>
+      <p class="sub">Real driving route (OSRM/OpenStreetMap) with live weather sampled at five points along it.</p>
+      <form id="journeyForm" class="inline-form">
+        <span class="picker"><input id="origin" placeholder="Origin city — type &amp; select" autocomplete="off" required>
+          <span id="originResults" class="results hidden"></span></span>
+        <span class="arrow">→</span>
+        <span class="picker"><input id="destination" placeholder="Destination city — type &amp; select" autocomplete="off" required>
+          <span id="destResults" class="results hidden"></span></span>
+        <button type="submit">Analyze journey</button>
+      </form>
+      <p class="sub">Tip: try Shimla → Manali. Select from suggestions for exact places, or just type names.</p>
+      <div id="journeyLoading" class="loading hidden">Routing + sampling weather along the way…</div>
+      <div id="journeyError" class="error hidden"></div>
+      <div id="journeyResult"></div>
+    </div>
+  </section>
+
+  <!-- 3. COPILOT -->
+  <section id="tab-copilot" class="panel">
+    <div class="card chat-card">
+      <h3>AI Winter Safety Copilot</h3>
+      <p class="sub" id="copilotContext">Search a place first so I can answer from live conditions. I never invent weather or emergency information.</p>
+      <div id="chatLog" class="chat-log">
+        <div class="msg bot">Ask me: “Is it safe to drive?”, “Give me a preparation checklist”, “How do I help my elderly neighbour?”, or “Why is the risk score this high?”</div>
+      </div>
+      <div class="chips" id="suggested">
+        <button type="button" class="chip-btn">Is it a good time to travel?</button>
+        <button type="button" class="chip-btn">Why is the current risk level what it is?</button>
+        <button type="button" class="chip-btn">What precautions should I take?</button>
+        <button type="button" class="chip-btn">How does wind affect cold exposure?</button>
+        <button type="button" class="chip-btn">What does poor visibility mean for my journey?</button>
+        <button type="button" class="chip-btn">Give me a preparation checklist</button>
+      </div>
+      <form id="chatForm" class="inline-form">
+        <input id="chatInput" placeholder="Ask about winter safety…" autocomplete="off">
+        <select id="chatActivity"><option value="general">General</option><option value="driving">Driving</option><option value="cycling">Cycling</option></select>
+        <button type="submit">Ask</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- 4. REPORTS -->
+  <section id="tab-reports" class="panel">
+    <div class="grid two">
+      <div class="card"><h3>Report a local hazard</h3>
+        <p class="sub">Community reports are stored with an approximate (~1 km) location and start as <b>unverified</b>. Three confirmations mark them community-confirmed.</p>
+        <form id="reportForm" class="stack-form">
+          <label>Type<select id="repType">
+            <option value="fog">Fog</option><option value="blocked_road">Blocked road</option>
+            <option value="slippery_surface">Slippery surface</option><option value="ice">Ice</option>
+            <option value="snow">Snow</option><option value="flooding">Flooding</option><option value="other">Other</option>
+          </select></label>
+          <label>Severity<select id="repSeverity"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select></label>
+          <label>Place<input id="repPlace" placeholder="e.g. MG Road junction"></label>
+          <label>Description<textarea id="repDesc" rows="3" placeholder="What did you see?"></textarea></label>
+          <p class="sub" id="repCoords">Location: use the searched place, or click the map.</p>
+          <button type="submit">Submit report</button>
+        </form>
+        <div id="reportMsg"></div>
+      </div>
+      <div class="card"><h3>Community reports</h3><div id="reportList" class="list"></div></div>
+    </div>
+  </section>
+
+  <!-- 5. CHECK-INS -->
+  <section id="tab-checkins" class="panel">
+    <div class="grid two">
+      <div class="card"><h3>Create a voluntary check-in</h3>
+        <p class="sub">For yourself or a vulnerable person. If it isn't completed by the due time it shows as overdue. With consent + AWS SNS configured, overdue alerts can be published to a trusted-contact topic.</p>
+        <form id="checkinForm" class="stack-form">
+          <label>Name<input id="ciName" required placeholder="Who is checking in?"></label>
+          <label>Trusted contact<input id="ciContact" placeholder="Name / phone / email"></label>
+          <label>Due in (hours)<input id="ciHours" type="number" min="0.1" step="0.5" value="12"></label>
+          <label>Note<input id="ciNote" placeholder="e.g. Travelling home, expect by 9pm"></label>
+          <label class="check"><input type="checkbox" id="ciConsent"> I consent to an overdue alert being sent (AWS SNS)</label>
+          <button type="submit">Create check-in</button>
+        </form>
+        <button id="alertOverdueBtn" class="ghost">Send overdue alerts (SNS)</button>
+        <div id="checkinMsg"></div>
+      </div>
+      <div class="card"><h3>Check-ins <span id="overdueBadge" class="badge danger hidden"></span></h3>
+        <div id="checkinList" class="list"></div></div>
+    </div>
+  </section>
+
+  <!-- 6. RESOURCES -->
+  <section id="tab-resources" class="panel">
+    <div class="card"><h3>Emergency resources near <span id="resPlace">your searched place</span></h3>
+      <p class="sub">Real mapped hospitals, police and fire stations from OpenStreetMap. Availability is <b>not</b> verified — call ahead; in an emergency call your local emergency number.</p>
+      <button id="loadResources">Find nearby resources</button>
+      <div id="resLoading" class="loading hidden">Querying OpenStreetMap…</div>
+      <div id="resError" class="error hidden"></div>
+      <div id="resourceList" class="list"></div>
+    </div>
+  </section>
+
+  <!-- 7. ANALYTICS -->
+  <section id="tab-analytics" class="panel">
+    <div class="grid two">
+      <div class="card"><h3>Community reports by type</h3><canvas id="reportChart" height="200"></canvas>
+        <p class="meta" id="analyticsMeta"></p></div>
+      <div class="card"><h3>Historical risk assessments</h3><div id="assessmentList" class="list"></div></div>
+    </div>
+  </section>
+
+  <section id="tab-about" class="panel">
+    <div class="grid two">
+      <div class="card"><h3>Settings</h3>
+        <label class="check"><input type="checkbox" id="unitToggle"> Show temperatures in °F</label>
+        <p class="sub">Risk scores always use the same deterministic model regardless of display units.</p>
+        <h4>Risk model (prototype thresholds)</h4>
+        <p class="sub">Risk = Temperature×0.25 + Wind×0.20 + Precipitation×0.25 + Visibility×0.30.
+        Each factor 0–100. 0–24 Low · 25–49 Moderate · 50–74 High · 75–100 Severe.
+        These are prototype engineering thresholds, not official meteorological or medical warnings.
+        Missing variables are excluded and weights renormalised — never treated as zero risk.</p>
+      </div>
+      <div class="card"><h3>About &amp; data sources</h3>
+        <ul class="recs">
+          <li><b>Weather + geocoding:</b> Open-Meteo (live)</li>
+          <li><b>Routing:</b> OSRM on OpenStreetMap roads (live)</li>
+          <li><b>Map/resources:</b> OpenStreetMap contributors</li>
+          <li><b>AI Copilot:</b> Amazon Bedrock when configured, otherwise a grounded rule engine (labelled in every reply)</li>
+          <li><b>Storage:</b> DynamoDB in AWS; clearly-labelled local SQLite in development</li>
+          <li><b>Not integrated:</b> traffic, road closures, live road conditions, official warnings</li>
+        </ul>
+        <p class="meta" id="aboutStatus">Checking backend…</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="card map-card"><h3>Live map <span class="sub">searched place · journey route · hazard reports · resources — click to set report location</span></h3>
+    <div id="map"></div></div>
+</main>
+
+<footer>WinterShield AI · Winter Hacks 2026 · Weather: Open-Meteo · Maps/routes/resources: OpenStreetMap/OSRM ·
+Risk scores are guidance, not official warnings. Demo reports/check-ins are user-submitted data.</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
